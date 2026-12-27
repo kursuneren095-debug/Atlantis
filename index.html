@@ -52,12 +52,34 @@ footer{border-top:1px solid var(--line);padding:24px;text-align:center;color:var
 <div class="modal" id="playerModal"><div class="dialog"><div class="dialog-head"><h2 id="playerTitle">Bölüm oynatıcı</h2><button class="close" onclick="closeModal('playerModal')">×</button></div><div class="video-box"><div><div style="font-size:36px">▶</div><p>Demo oynatıcı alanı</p><small>Yayınlama izni olan video bağlantısı eklendiğinde burada oynatılır.</small></div></div><label class="label">İzleme ilerlemesi (demo)</label><input id="progressInput" type="range" min="0" max="100" value="10" class="field" oninput="saveProgress(this.value)"><p class="muted" id="progressLabel">10% tamamlandı</p></div></div>
 
 <script>
-const shows=[
- {id:'north',title:'Kuzey Yolu',genre:'Gizem • Dram',year:'2025',desc:'Küçük bir kasabada yıllardır saklanan sırlar birer birer ortaya çıkar.',c1:'#164e63',c2:'#312e81',episodes:8},
- {id:'last',title:'Son İstasyon',genre:'Bilim Kurgu • Gerilim',year:'2024',desc:'Gizemli bir tren yolculuğu, yolcuların hayatını değiştirir.',c1:'#7c2d12',c2:'#1e1b4b',episodes:6},
- {id:'blue',title:'Mavi Saat',genre:'Dram • Gençlik',year:'2026',desc:'Yeni başlangıçlar arayan bir grup arkadaşın hikâyesi.',c1:'#0f766e',c2:'#1d4ed8',episodes:10},
- {id:'shadow',title:'Gölge Şehir',genre:'Polisiye • Gizem',year:'2025',desc:'Bir gazeteci, şehrin karanlık yüzünü araştırmaya başlar.',c1:'#334155',c2:'#581c87',episodes:9}
-];
+let shows=[];
+
+async function loadShows(){
+  try{
+    const response=await fetch(
+      "https://sezon-api.atlantisdizilla.workers.dev/api/shows"
+    );
+
+    if(!response.ok) throw new Error("API bağlantısı başarısız");
+
+    const data=await response.json();
+
+    shows=data.map(s=>({
+      id:String(s.id),
+      title:s.title,
+      genre:s.genre||"Tür belirtilmedi",
+      year:s.year||"",
+      desc:s.description||"",
+      c1:"#164e63",
+      c2:"#312e81",
+      episodes:0
+    }));
+
+    render();
+  }catch(error){
+    console.error(error);
+  }
+}
 let currentShow=null,currentEpisode=1,authMode='register';
 const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
 const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
