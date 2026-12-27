@@ -76,7 +76,12 @@ async function loadShows(){
    edit.textContent="Düzenle";
    edit.onclick=()=>editShow(show);
 
-   item.append(name,info,edit);
+  const del=document.createElement("button");
+del.textContent="Diziyi sil";
+del.style.background="#d93636";
+del.onclick=()=>deleteShow(show.id);
+
+item.append(name,info,edit,del);
    box.append(item);
   });
  }catch(e){
