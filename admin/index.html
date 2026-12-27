@@ -50,7 +50,26 @@ button:hover{background:#087fa5}
 <script>
 const API="https://sezon-api.atlantisdizilla.workers.dev";
 let editingId=null;
+async function deleteShow(id){
+ if(!confirm("Bu diziyi silmek istediğine emin misin?")) return;
 
+ try{
+  const response=await fetch(API+"/api/shows/"+id,{
+   method:"DELETE"
+  });
+
+  const result=await response.json();
+
+  if(!response.ok) throw new Error(result.error||"Silinemedi");
+
+  alert("Dizi başarıyla silindi!");
+  loadShows();
+
+ }catch(error){
+  alert("Hata: "+error.message);
+ }
+}
+ 
 async function loadShows(){
  const box=document.getElementById("shows");
  box.textContent="Yükleniyor...";
