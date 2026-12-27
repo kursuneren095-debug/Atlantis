@@ -118,7 +118,7 @@ function closeModal(id){document.getElementById(id).classList.remove('show')}
 function scrollToSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLocaleLowerCase('tr');const list=shows.filter(s=>(s.title+' '+s.genre).toLocaleLowerCase('tr').includes(q));document.getElementById('catalogGrid').innerHTML=list.length?list.map(s=>card(s)).join(''):'<div class="empty" style="grid-column:1/-1">Sonuç bulunamadı.</div>'});
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
-render();
+loadShows();
 </script>
 </body>
 </html>
