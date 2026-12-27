@@ -27,6 +27,24 @@ button:hover{background:#087fa5}
 </header>
 
 <main>
+
+<section class="card">
+<h2>Site Ayarları</h2>
+
+<input id="siteName" placeholder="Site adı">
+<input id="slogan" placeholder="Site sloganı">
+<input id="logoUrl" placeholder="Logo görseli bağlantısı">
+
+<label>Ana renk</label>
+<input id="primaryColor" type="color" value="#42d9ff">
+
+<label>Arka plan rengi</label>
+<input id="backgroundColor" type="color" value="#0b1020">
+
+<button onclick="saveSettings()">Site ayarlarını kaydet</button>
+<p id="settingsMessage" class="small"></p>
+</section>
+
 <section class="card">
 <h2 id="formTitle">Yeni dizi ekle</h2>
 <input id="title" placeholder="Dizi adı">
@@ -45,13 +63,67 @@ button:hover{background:#087fa5}
 <div id="shows">Yükleniyor...</div>
 <button onclick="loadShows()">Listeyi yenile</button>
 </section>
+
 </main>
 
 <script>
 const API="https://sezon-api.atlantisdizilla.workers.dev";
 let editingId=null;
+
+async function loadSettings(){
+ try{
+  const response=await fetch(API+"/api/settings");
+  if(!response.ok)throw new Error("Ayarlar alınamadı");
+
+  const data=await response.json();
+
+  document.getElementById("siteName").value=data.site_name||"";
+  document.getElementById("slogan").value=data.slogan||"";
+  document.getElementById("logoUrl").value=data.logo_url||"";
+  document.getElementById("primaryColor").value=data.primary_color||"#42d9ff";
+  document.getElementById("backgroundColor").value=data.background_color||"#0b1020";
+
+ }catch(error){
+  document.getElementById("settingsMessage").textContent="Ayarlar yüklenemedi.";
+ }
+}
+
+async function saveSettings(){
+ const message=document.getElementById("settingsMessage");
+
+ const data={
+  site_name:document.getElementById("siteName").value.trim(),
+  slogan:document.getElementById("slogan").value.trim(),
+  logo_url:document.getElementById("logoUrl").value.trim(),
+  primary_color:document.getElementById("primaryColor").value,
+  background_color:document.getElementById("backgroundColor").value
+ };
+
+ if(!data.site_name){
+  message.textContent="Site adı gerekli.";
+  return;
+ }
+
+ message.textContent="Kaydediliyor...";
+
+ try{
+  const response=await fetch(API+"/api/settings",{
+   method:"PUT",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(data)
+  });
+
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Kaydedilemedi");
+
+  message.textContent="Site ayarları kaydedildi!";
+ }catch(error){
+  message.textContent="Hata: "+error.message;
+ }
+}
+
 async function deleteShow(id){
- if(!confirm("Bu diziyi silmek istediğine emin misin?")) return;
+ if(!confirm("Bu diziyi silmek istediğine emin misin?"))return;
 
  try{
   const response=await fetch(API+"/api/shows/"+id,{
@@ -59,26 +131,30 @@ async function deleteShow(id){
   });
 
   const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Silinemedi");
 
-  if(!response.ok) throw new Error(result.error||"Silinemedi");
-
-  alert("Dizi başarıyla silindi!");
+  alert("Dizi silindi!");
   loadShows();
-
  }catch(error){
   alert("Hata: "+error.message);
  }
 }
- 
+
 async function loadShows(){
  const box=document.getElementById("shows");
  box.textContent="Yükleniyor...";
+
  try{
   const response=await fetch(API+"/api/shows");
   if(!response.ok)throw new Error();
+
   const shows=await response.json();
   box.innerHTML="";
-  if(!shows.length){box.textContent="Henüz dizi eklenmedi.";return;}
+
+  if(!shows.length){
+   box.textContent="Henüz dizi eklenmedi.";
+   return;
+  }
 
   shows.forEach(show=>{
    const item=document.createElement("div");
@@ -95,21 +171,23 @@ async function loadShows(){
    edit.textContent="Düzenle";
    edit.onclick=()=>editShow(show);
 
-  const del=document.createElement("button");
-del.textContent="Diziyi sil";
-del.style.background="#d93636";
-del.onclick=()=>alert("Buton çalışıyor! ID: "+show.id);
+   const del=document.createElement("button");
+   del.textContent="Diziyi sil";
+   del.style.background="#d93636";
+   del.onclick=()=>deleteShow(show.id);
 
-item.append(name,info,edit,del);
+   item.append(name,info,edit,del);
    box.append(item);
   });
- }catch(e){
-  box.textContent="Diziler yüklenemedi. API bağlantısını kontrol et.";
+
+ }catch(error){
+  box.textContent="Diziler yüklenemedi.";
  }
 }
 
 function editShow(show){
  editingId=show.id;
+
  document.getElementById("title").value=show.title||"";
  document.getElementById("genre").value=show.genre||"";
  document.getElementById("year").value=show.year||"";
@@ -120,12 +198,19 @@ function editShow(show){
  document.getElementById("saveButton").textContent="Değişiklikleri kaydet";
  document.getElementById("cancelButton").style.display="block";
  document.getElementById("message").textContent="Dizi düzenleniyor.";
+
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function cancelEdit(){
  editingId=null;
- document.querySelectorAll("input,textarea").forEach(el=>el.value="");
+
+ document.getElementById("title").value="";
+ document.getElementById("genre").value="";
+ document.getElementById("year").value="";
+ document.getElementById("poster").value="";
+ document.getElementById("description").value="";
+
  document.getElementById("formTitle").textContent="Yeni dizi ekle";
  document.getElementById("saveButton").textContent="Diziyi ekle";
  document.getElementById("cancelButton").style.display="none";
@@ -134,6 +219,7 @@ function cancelEdit(){
 
 async function saveShow(){
  const message=document.getElementById("message");
+
  const data={
   title:document.getElementById("title").value.trim(),
   genre:document.getElementById("genre").value.trim(),
@@ -142,7 +228,10 @@ async function saveShow(){
   description:document.getElementById("description").value.trim()
  };
 
- if(!data.title){message.textContent="Dizi adı yazmalısın.";return;}
+ if(!data.title){
+  message.textContent="Dizi adı yazmalısın.";
+  return;
+ }
 
  message.textContent="Kaydediliyor...";
 
@@ -163,11 +252,12 @@ async function saveShow(){
   cancelEdit();
   loadShows();
 
- }catch(e){
-  message.textContent="Hata: "+e.message;
+ }catch(error){
+  message.textContent="Hata: "+error.message;
  }
 }
 
+loadSettings();
 loadShows();
 </script>
 </body>
