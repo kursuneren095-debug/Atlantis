@@ -98,7 +98,7 @@ async function loadShows(){
   const del=document.createElement("button");
 del.textContent="Diziyi sil";
 del.style.background="#d93636";
-del.onclick=()=>deleteShow(show.id);
+del.onclick=()=>alert("Buton çalışıyor! ID: "+show.id);
 
 item.append(name,info,edit,del);
    box.append(item);
